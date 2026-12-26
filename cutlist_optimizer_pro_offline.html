@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CutList Optimizer Pro — Hors-ligne (Offline)</title>
+    <!-- Tailwind CSS CDN for styling (Note: works offline if cached, or falls back gracefully with embedded core styles) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Core standalone styles ensuring great aesthetics even completely offline */
+        :root {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Tooltip styling */
+        #svg-tooltip {
+            position: fixed;
+            pointer-events: none;
+            background: rgba(15, 23, 42, 0.95);
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.4;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+            z-index: 9999;
+            display: none;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Piece hover effect in SVG */
+        .piece-rect {
+            transition: opacity 0.15s ease, filter 0.15s ease;
+            cursor: pointer;
+        }
+        .piece-rect:hover {
+            filter: brightness(0.92);
+            stroke: #0f172a;
+            stroke-width: 2;
+        }
+
+        /* Print / PDF Workshop Layout */
+        @media print {
+            body { background: #ffffff !important; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .sheet-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none !important;
+                border: 1px solid #94a3b8 !important;
+                margin-bottom: 24px !important;
+            }
+            main { padding: 0 !important; max-width: 100% !important; }
+            .layout-grid { display: block !important; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shadow-inner">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-none">CutList Optimizer <span class="text-blue-400 text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-950 border border-blue-700 ml-1">100% OFFLINE</span></h1>
+                    <p class="text-xs text-slate-400 mt-0.5">Optimisation de découpe 2D • Panneaux &amp; Rouleaux (Bois / Tissu / Laser)</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons (Save/Load/Sample) -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="loadSampleData()" class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition flex items-center gap-1.5" title="Charger un exemple réaliste">
+                    <span>📋</span> Exemple
+                </button>
+                <button onclick="loadSampleDXF()" class="px-3 py-1.5 text-xs font-medium bg-indigo-700 hover:bg-indigo-600 border border-indigo-500 rounded-lg transition flex items-center gap-1.5" title="Charger des patrons DXF courbés (canapé/tapisserie) pour tester">
+                    <span>📐</span> Exemple DXF
+                </button>
+                <button onclick="saveProjectJSON()" class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition flex items-center gap-1.5" title="Sauvegarder le projet en fichier JSON">
+                    <span>💾</span> Sauvegarder
+                </button>
+                <label class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition flex items-center gap-1.5 cursor-pointer" title="Charger un fichier JSON">
+                    <span>📂</span> Ouvrir
+                    <input type="file" id="json-upload" accept=".json" class="hidden" onchange="loadProjectJSON(event)">
+                </label>
+                <button onclick="runOptimization()" class="px-4 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow transition flex items-center gap-1.5">
+                    <span>⚡</span> Calculer le plan
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print-only Header -->
+    <div class="print-only p-4 border-b border-slate-300 mb-4">
+        <h1 class="text-2xl font-bold text-slate-900">Plan de Découpe (Atelier) — CutList Optimizer</h1>
+        <p class="text-sm text-slate-600" id="print-subtitle">Généré hors-ligne</p>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 layout-grid">
+
+            <!-- LEFT COLUMN: Inputs & Settings -->
+            <div class="lg:col-span-5 space-y-5 no-print">
+
+                <!-- 1. Options Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <span>⚙️</span> Paramètres de découpe
+                        </h2>
+                    </div>
+                    <div class="p-4 grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Unité</label>
+                            <select id="opt-unit" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" onchange="saveToLocalStorage(); runOptimization();">
+                                <option value="cm" selected>cm</option>
+                                <option value="mm">mm</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" title="Épaisseur de la lame de scie ou du laser">Kerf / Lame</label>
+                            <input type="number" id="opt-kerf" value="0.4" step="0.1" min="0" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" onchange="saveToLocalStorage(); runOptimization();">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" title="Marge de propreté sur les bords du panneau">Marge (Trim)</label>
+                            <input type="number" id="opt-trim" value="0" step="0.5" min="0" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" onchange="saveToLocalStorage(); runOptimization();">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Stock Sheets / Rolls Table -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <span>📦</span> Stock / Panneaux (ou Rouleaux)
+                        </h2>
+                        <button onclick="addStockRow()" class="px-2.5 py-1 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition">
+                            + Ajouter
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                    <th class="px-3 py-2 font-semibold">Longueur (L)</th>
+                                    <th class="px-3 py-2 font-semibold">Largeur (W)</th>
+                                    <th class="px-3 py-2 font-semibold w-16">Qté</th>
+                                    <th class="px-3 py-2 font-semibold">Matière</th>
+                                    <th class="px-2 py-2 w-8"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="stock-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. Panels / Pieces Table -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <span>🧩</span> Pièces à découper
+                        </h2>
+                        <button onclick="addPieceRow()" class="px-2.5 py-1 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition">
+                            + Ajouter
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                    <th class="px-2 py-2 font-semibold">Code</th>
+                                    <th class="px-2 py-2 font-semibold">Long. (L)</th>
+                                    <th class="px-2 py-2 font-semibold">Larg. (W)</th>
+                                    <th class="px-2 py-2 font-semibold w-14">Qté</th>
+                                    <th class="px-2 py-2 font-semibold text-center" title="Décocher pour respecter le sens du fil (grain direction)">Rotation</th>
+                                    <th class="px-2 py-2 w-8"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="pieces-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+                        💡 <strong>Astuce :</strong> Décochez <strong>Rotation</strong> pour les pièces qui doivent respecter le <em>Sens du fil</em> (bois, velours, tissu).
+                    </div>
+                </div>
+
+                <!-- 4. DXF Import Zone -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-4 py-3 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-indigo-900 flex items-center gap-2">
+                            <span>📐</span> Importation DXF (Patrons / Formes)
+                        </h2>
+                        <button onclick="loadSampleDXF()" class="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 rounded-md transition">
+                            + Exemple DXF
+                        </button>
+                    </div>
+                    <div class="p-4">
+                        <div id="dxf-dropzone"
+                             ondragover="handleDxfDragOver(event)"
+                             ondragleave="handleDxfDragLeave(event)"
+                             ondrop="handleDxfDrop(event)"
+                             onclick="document.getElementById('dxf-upload').click()"
+                             class="border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 rounded-xl p-4 text-center cursor-pointer transition">
+                            <p class="text-xs font-semibold text-indigo-900">Glissez-déposez vos fichiers <strong>.dxf</strong> ici</p>
+                            <p class="text-[11px] text-indigo-600 mt-1">ou cliquez pour sélectionner (multi-fichiers • LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, SPLINE)</p>
+                            <input type="file" id="dxf-upload" accept=".dxf" multiple class="hidden" onchange="handleDxfFileInput(event)">
+                        </div>
+                        <div class="mt-3 flex items-center justify-between gap-2 bg-indigo-50/60 border border-indigo-100 rounded-lg px-3 py-2">
+                            <label class="flex items-center gap-2 text-[11px] font-medium text-indigo-900 cursor-pointer">
+                                <input type="checkbox" id="opt-dxf-split" checked class="w-4 h-4 accent-indigo-600 rounded">
+                                <span>Séparer automatiquement les pièces d'un DXF multi-formes</span>
+                            </label>
+                            <span class="text-[10px] text-indigo-500 font-medium whitespace-nowrap">Auto-Split</span>
+                        </div>
+                        <!-- Live DXF Preview Gallery -->
+                        <div id="dxf-preview-container" class="hidden mt-4 pt-3 border-t border-indigo-100">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                                    <span>👁️</span> Aperçu des DXF importés (<span id="dxf-preview-count">0</span>)
+                                </span>
+                                <span class="text-[10px] text-indigo-500">Vérifiez les formes avant découpe</span>
+                            </div>
+                            <div id="dxf-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                <!-- SVG thumbnails injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Calculate Button (Mobile friendly) -->
+                <button onclick="runOptimization()" class="w-full py-3 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                    <span>⚡</span> Optimiser la découpe
+                </button>
+            </div>
+
+            <!-- RIGHT COLUMN: Metrics, Export & Interactive SVG Diagrams -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- Summary Metrics Dashboard -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Panneaux utilisés</p>
+                        <p class="text-2xl font-bold text-slate-900 mt-1" id="metric-sheets">0</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="metric-linear">0.00 m lin.</p>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-xl border border-indigo-200 shadow-sm bg-indigo-50/30">
+                        <p class="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">Consommation (ML)</p>
+                        <p class="text-2xl font-bold text-indigo-700 mt-1" id="metric-ml-used">0.00 ML</p>
+                        <p class="text-[11px] text-indigo-500 mt-0.5" id="metric-ml-total">sur 0.00 ML stock</p>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Taux remplissage</p>
+                        <p class="text-2xl font-bold text-emerald-600 mt-1" id="metric-efficiency">0%</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="metric-panel-area">0 m² utiles</p>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Chutes / Pertes</p>
+                        <p class="text-2xl font-bold text-amber-600 mt-1" id="metric-waste-pct">0%</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5" id="metric-waste-area">0 m² perdus</p>
+                    </div>
+                </div>
+
+                <!-- Unplaced Pieces Alert (shown only if any) -->
+                <div id="unplaced-alert" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-800">
+                    <div class="font-bold flex items-center gap-2 mb-1">
+                        <span>⚠️</span> Pièces non placées (Stock insuffisant ou dimensions trop grandes) :
+                    </div>
+                    <ul id="unplaced-list" class="list-disc list-inside text-xs space-y-0.5 text-red-700"></ul>
+                </div>
+
+                <!-- 3 Optimization Results Selector -->
+                <div id="strategies-bar" class="hidden bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-sm no-print">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <span>🏆</span> 3 Propositions d'optimisation (cliquez pour choisir) :
+                        </span>
+                        <span class="text-[11px] text-blue-600 font-medium">💡 Glissez les pièces pour ajuster • Double-clic pour pivoter 90°</span>
+                    </div>
+                    <div id="strategies-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+                </div>
+
+                <!-- Toolbar: View Toggle & Offline Exports -->
+                <div class="bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-500">Affichage :</span>
+                        <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                            <button id="btn-view-all" onclick="setViewMode('all')" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white shadow-sm text-slate-900">Tout voir</button>
+                            <button id="btn-view-single" onclick="setViewMode('single')" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">Par panneau</button>
+                        </div>
+                        <div id="sheet-nav" class="hidden items-center gap-1 ml-2">
+                            <button onclick="prevSheet()" class="w-7 h-7 flex items-center justify-center rounded-md border border-slate-200 hover:bg-slate-100 text-xs font-bold">◀</button>
+                            <span id="sheet-nav-label" class="text-xs font-semibold text-slate-700 px-1">1 / 1</span>
+                            <button onclick="nextSheet()" class="w-7 h-7 flex items-center justify-center rounded-md border border-slate-200 hover:bg-slate-100 text-xs font-bold">▶</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="exportAllDXF()" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-700 rounded-lg shadow-sm transition flex items-center gap-1" title="Export DXF AutoCAD R12/2000 avec calques SHEET, CUT (rouge) et LABELS">
+                            <span>📐</span> Exporter DXF
+                        </button>
+                        <button onclick="exportAllSVG()" class="px-3 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition flex items-center gap-1" title="Export SVG vectoriel pour découpe laser (contours rouges, labels noirs)">
+                            <span>🎯</span> SVG (Laser)
+                        </button>
+                        <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg transition flex items-center gap-1">
+                            <span>📊</span> CSV
+                        </button>
+                        <button onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg transition flex items-center gap-1">
+                            <span>🖨️</span> Imprimer / PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Diagrams Container -->
+                <div id="diagrams-container" class="space-y-6">
+                    <!-- SVG Cutting Diagrams rendered here -->
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Floating Tooltip -->
+    <div id="svg-tooltip"></div>
+
+    <!-- Custom Toast / Message Box (no alert()) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-xl border border-slate-700 flex items-center gap-2">
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        /* =========================================================================
+         * STATE & PALETTE
+         * ========================================================================= */
+        const PIECE_COLORS = [
+            '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
+            '#06b6d4', '#f97316', '#6366f1', '#14b8a6', '#84cc16',
+            '#e11d48', '#0ea5e9', '#d946ef', '#22c55e', '#eab308'
+        ];
+
+        let state = {
+            unit: 'cm',
+            kerf: 0.4,
+            trim: 0,
+            stock: [],
+            pieces: [],
+            results: { sheets: [], unplaced: [] },
+            strategies: [],
+            selectedStrategyIdx: 0,
+            viewMode: 'all', // 'all' or 'single'
+            currentSheetIdx: 0
+        };
+        let dragState = null;
+
+        /* =========================================================================
+         * UI HELPERS (Toast, Colors, Safe ID)
+         * ========================================================================= */
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        function getColorForCode(code, indexFallback) {
+            if (!code) return PIECE_COLORS[indexFallback % PIECE_COLORS.length];
+            let hash = 0;
+            for (let i = 0; i < code.length; i++) {
+                hash = code.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return PIECE_COLORS[Math.abs(hash) % PIECE_COLORS.length];
+        }
+
+        /* =========================================================================
+         * 2D BIN PACKING / NESTING ENGINE (3 Strategies + Guillotine)
+         * ========================================================================= */
+        function computePacking(toPlaceInput, stockInput, kerf, trim, sortMode) {
+            let toPlace = toPlaceInput.map(p => ({ ...p }));
+            if (sortMode === 'area') {
+                toPlace.sort((a, b) => (b.l * b.w) - (a.l * a.w));
+            } else if (sortMode === 'length') {
+                toPlace.sort((a, b) => Math.max(b.l, b.w) - Math.max(a.l, a.w) || (b.l * b.w) - (a.l * a.w));
+            } else if (sortMode === 'width') {
+                toPlace.sort((a, b) => Math.min(b.l, b.w) - Math.min(a.l, a.w) || (b.l * b.w) - (a.l * a.w));
+            }
+
+            let availableSheets = [];
+            stockInput.forEach(s => {
+                if (s.l <= 0 || s.w <= 0 || s.qty <= 0) return;
+                for (let q = 0; q < s.qty; q++) {
+                    availableSheets.push({
+                        l: s.l,
+                        w: s.w,
+                        label: s.label || 'Panneau',
+                        placed: [],
+                        freeRects: [{
+                            x: trim,
+                            y: trim,
+                            l: Math.max(0, s.l - 2 * trim),
+                            w: Math.max(0, s.w - 2 * trim)
+                        }]
+                    });
+                }
+            });
+
+            let unplaced = [];
+            for (const piece of toPlace) {
+                let bestFit = null;
+
+                for (let sIdx = 0; sIdx < availableSheets.length; sIdx++) {
+                    const sheet = availableSheets[sIdx];
+                    for (let rIdx = 0; rIdx < sheet.freeRects.length; rIdx++) {
+                        const rect = sheet.freeRects[rIdx];
+                        const orientations = [{ pl: piece.l, pw: piece.w, rot: false }];
+                        if (piece.rotate && piece.l !== piece.w) {
+                            orientations.push({ pl: piece.w, pw: piece.l, rot: true });
+                        }
+
+                        for (const o of orientations) {
+                            if (o.pl <= rect.l + 1e-6 && o.pw <= rect.w + 1e-6) {
+                                const wasteSide = Math.min(Math.abs(rect.l - o.pl), Math.abs(rect.w - o.pw));
+                                const areaDiff = (rect.l * rect.w) - (o.pl * o.pw);
+                                if (!bestFit ||
+                                    sIdx < bestFit.sIdx ||
+                                    (sIdx === bestFit.sIdx && wasteSide < bestFit.wasteSide) ||
+                                    (sIdx === bestFit.sIdx && wasteSide === bestFit.wasteSide && areaDiff < bestFit.areaDiff)) {
+                                    bestFit = {
+                                        sIdx, rIdx,
+                                        x: rect.x, y: rect.y,
+                                        placedL: o.pl, placedW: o.pw,
+                                        rotated: o.rot,
+                                        wasteSide, areaDiff
+                                    };
+                                }
+                            }
+                        }
+                    }
+                    if (bestFit) break;
+                }
+
+                if (bestFit) {
+                    const sheet = availableSheets[bestFit.sIdx];
+                    const rect = sheet.freeRects[bestFit.rIdx];
+                    sheet.placed.push({
+                        ...piece,
+                        x: bestFit.x,
+                        y: bestFit.y,
+                        placedL: bestFit.placedL,
+                        placedW: bestFit.placedW,
+                        rotated: bestFit.rotated
+                    });
+
+                    sheet.freeRects.splice(bestFit.rIdx, 1);
+                    const rightL = rect.l - bestFit.placedL - kerf;
+                    const bottomW = rect.w - bestFit.placedW - kerf;
+
+                    const splitHorizontalFirst = sortMode === 'length' ? false : (sortMode === 'width' ? true : rect.l > rect.w);
+                    if (rightL > 0.1 && bottomW > 0.1) {
+                        if (splitHorizontalFirst) {
+                            sheet.freeRects.push({ x: rect.x + bestFit.placedL + kerf, y: rect.y, l: rightL, w: rect.w });
+                            sheet.freeRects.push({ x: rect.x, y: rect.y + bestFit.placedW + kerf, l: bestFit.placedL, w: bottomW });
+                        } else {
+                            sheet.freeRects.push({ x: rect.x + bestFit.placedL + kerf, y: rect.y, l: rightL, w: bestFit.placedW });
+                            sheet.freeRects.push({ x: rect.x, y: rect.y + bestFit.placedW + kerf, l: rect.l, w: bottomW });
+                        }
+                    } else if (rightL > 0.1) {
+                        sheet.freeRects.push({ x: rect.x + bestFit.placedL + kerf, y: rect.y, l: rightL, w: rect.w });
+                    } else if (bottomW > 0.1) {
+                        sheet.freeRects.push({ x: rect.x, y: rect.y + bestFit.placedW + kerf, l: rect.l, w: bottomW });
+                    }
+                } else {
+                    unplaced.push(piece);
+                }
+            }
+
+            const usedSheets = availableSheets.filter(s => s.placed.length > 0);
+            const totalSheetArea = usedSheets.reduce((acc, s) => acc + s.l * s.w, 0);
+            const totalPanelArea = usedSheets.reduce((acc, s) => acc + s.placed.reduce((a, p) => a + p.placedL * p.placedW, 0), 0);
+            const efficiency = totalSheetArea > 0 ? (totalPanelArea / totalSheetArea) * 100 : 0;
+
+            return {
+                sheets: usedSheets,
+                unplaced,
+                efficiency,
+                sheetCount: usedSheets.length
+            };
+        }
+
+        function runOptimization() {
+            readInputsToState();
+            const kerf = state.kerf;
+            const trim = state.trim;
+
+            let toPlace = [];
+            state.pieces.forEach((p, idx) => {
+                if (p.l <= 0 || p.w <= 0 || p.qty <= 0) return;
+                const color = getColorForCode(p.code, idx);
+                for (let q = 0; q < p.qty; q++) {
+                    toPlace.push({
+                        code: p.code,
+                        l: p.l,
+                        w: p.w,
+                        rotate: p.rotate,
+                        color,
+                        isDxf: Boolean(p.isDxf && p.dxfEntities),
+                        dxfEntities: p.dxfEntities || null
+                    });
+                }
+            });
+
+            state.strategies = [
+                { id: 'area', name: 'Option 1 : Surface', desc: 'Plus grandes pièces en premier', ...computePacking(toPlace, state.stock, kerf, trim, 'area') },
+                { id: 'length', name: 'Option 2 : Longueur', desc: 'Tri par côté le plus long', ...computePacking(toPlace, state.stock, kerf, trim, 'length') },
+                { id: 'width', name: 'Option 3 : Compacité', desc: 'Tri par largeur + coupes droites', ...computePacking(toPlace, state.stock, kerf, trim, 'width') }
+            ];
+
+            state.selectedStrategyIdx = 0;
+            state.results = {
+                sheets: state.strategies[0].sheets,
+                unplaced: state.strategies[0].unplaced
+            };
+            state.currentSheetIdx = Math.min(state.currentSheetIdx, Math.max(0, state.results.sheets.length - 1));
+            renderStrategiesBar();
+            renderResults();
+        }
+
+        function selectStrategy(idx) {
+            if (!state.strategies[idx]) return;
+            state.selectedStrategyIdx = idx;
+            state.results = {
+                sheets: state.strategies[idx].sheets,
+                unplaced: state.strategies[idx].unplaced
+            };
+            state.currentSheetIdx = Math.min(state.currentSheetIdx, Math.max(0, state.results.sheets.length - 1));
+            renderStrategiesBar();
+            renderResults();
+            showToast(`${state.strategies[idx].name} sélectionné !`);
+        }
+
+        function renderStrategiesBar() {
+            const bar = document.getElementById('strategies-bar');
+            const grid = document.getElementById('strategies-grid');
+            if (!bar || !grid) return;
+
+            if (!state.strategies || state.strategies.length === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            grid.innerHTML = '';
+
+            state.strategies.forEach((st, idx) => {
+                const isActive = idx === state.selectedStrategyIdx;
+                const btn = document.createElement('button');
+                btn.onclick = () => selectStrategy(idx);
+                btn.className = `text-left p-2.5 rounded-lg border transition ${
+                    isActive
+                        ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500 shadow-sm'
+                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                }`;
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-bold ${isActive ? 'text-blue-900' : 'text-slate-800'}">${st.name}</span>
+                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${isActive ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}">${st.efficiency.toFixed(1)}%</span>
+                    </div>
+                    <div class="text-[10px] ${isActive ? 'text-blue-700' : 'text-slate-500'} mt-0.5">${st.sheetCount} panneau(x) • ${st.desc}</div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        /* =========================================================================
+         * MANUAL DRAG & DROP + DOUBLE-CLICK ROTATION ON SVG
+         * ========================================================================= */
+        function getSvgCoords(svg, clientX, clientY) {
+            const pt = svg.createSVGPoint();
+            pt.x = clientX;
+            pt.y = clientY;
+            return pt.matrixTransform(svg.getScreenCTM().inverse());
+        }
+
+        function startDragPiece(evt, sheetIdx, pieceIdx) {
+            if (evt.button !== 0 && evt.type === 'mousedown') return;
+            evt.stopPropagation();
+            const svg = evt.currentTarget.closest('svg');
+            if (!svg) return;
+            const sheet = state.results.sheets[sheetIdx];
+            const piece = sheet.placed[pieceIdx];
+            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+            const pt = getSvgCoords(svg, clientX, clientY);
+
+            dragState = {
+                svg,
+                sheetIdx,
+                pieceIdx,
+                offsetX: pt.x - piece.x,
+                offsetY: pt.y - piece.y,
+                groupEl: evt.currentTarget
+            };
+            hideTooltip();
+        }
+
+        function moveDragPiece(evt) {
+            if (!dragState) return;
+            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+            const pt = getSvgCoords(dragState.svg, clientX, clientY);
+            const sheet = state.results.sheets[dragState.sheetIdx];
+            const piece = sheet.placed[dragState.pieceIdx];
+
+            let newX = pt.x - dragState.offsetX;
+            let newY = pt.y - dragState.offsetY;
+            newX = Math.max(0, Math.min(sheet.l - piece.placedL, newX));
+            newY = Math.max(0, Math.min(sheet.w - piece.placedW, newY));
+
+            const dx = newX - piece.x;
+            const dy = newY - piece.y;
+            piece.x = newX;
+            piece.y = newY;
+
+            const currentTx = parseFloat(dragState.groupEl.dataset.tx || 0) + dx;
+            const currentTy = parseFloat(dragState.groupEl.dataset.ty || 0) + dy;
+            dragState.groupEl.dataset.tx = currentTx;
+            dragState.groupEl.dataset.ty = currentTy;
+            dragState.groupEl.setAttribute('transform', `translate(${currentTx}, ${currentTy})`);
+        }
+
+        function endDragPiece() {
+            if (!dragState) return;
+            dragState = null;
+            renderResults();
+        }
+
+        function toggleRotatePiece(evt, sheetIdx, pieceIdx) {
+            evt.stopPropagation();
+            const sheet = state.results.sheets[sheetIdx];
+            const piece = sheet.placed[pieceIdx];
+            const oldL = piece.placedL;
+            const oldW = piece.placedW;
+            piece.rotated = !piece.rotated;
+            piece.placedL = oldW;
+            piece.placedW = oldL;
+            piece.x = Math.max(0, Math.min(sheet.l - piece.placedL, piece.x));
+            piece.y = Math.max(0, Math.min(sheet.w - piece.placedW, piece.y));
+            renderResults();
+            showToast(`Pièce ${piece.code} pivotée à 90° !`);
+        }
+
+        window.addEventListener('mousemove', moveDragPiece);
+        window.addEventListener('mouseup', endDragPiece);
+        window.addEventListener('touchmove', moveDragPiece, { passive: true });
+        window.addEventListener('touchend', endDragPiece);
+        /* =========================================================================
+         * VIEW MODE & RESULTS RENDERING
+         * ========================================================================= */
+        function getDefaultSample() {
+            return {
+                unit: 'cm',
+                kerf: 0.4,
+                trim: 0,
+                stock: [
+                    { l: 300, w: 140, qty: 3, label: 'Velours / Tissu' }
+                ],
+                pieces: [
+                    { code: 'D1', l: 120, w: 65, qty: 2, rotate: false },
+                    { code: 'S1', l: 120, w: 55, qty: 2, rotate: false },
+                    { code: 'A1', l: 68, w: 45, qty: 4, rotate: true },
+                    { code: 'C1', l: 55, w: 40, qty: 4, rotate: true },
+                    { code: 'B1', l: 42, w: 30, qty: 3, rotate: true }
+                ]
+            };
+        }
+
+        function loadSampleData() {
+            const sample = getDefaultSample();
+            state.unit = sample.unit;
+            state.kerf = sample.kerf;
+            state.trim = sample.trim;
+            state.stock = sample.stock;
+            state.pieces = sample.pieces;
+            syncInputsFromState();
+            saveToLocalStorage();
+            runOptimization();
+            showToast('Exemple réaliste chargé !');
+        }
+
+        function saveToLocalStorage() {
+            try {
+                readInputsToState();
+                localStorage.setItem('cutlist_offline_project_v1', JSON.stringify({
+                    unit: state.unit,
+                    kerf: state.kerf,
+                    trim: state.trim,
+                    stock: state.stock,
+                    pieces: state.pieces
+                }));
+            } catch (e) {
+                console.warn('localStorage unavailable', e);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem('cutlist_offline_project_v1');
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data && Array.isArray(data.stock) && Array.isArray(data.pieces)) {
+                        state.unit = data.unit || 'cm';
+                        state.kerf = Number(data.kerf) || 0;
+                        state.trim = Number(data.trim) || 0;
+                        state.stock = data.stock;
+                        state.pieces = data.pieces;
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to load from localStorage', e);
+            }
+            return false;
+        }
+
+        /* =========================================================================
+         * TABLE RENDERING & INPUT SYNC
+         * ========================================================================= */
+        function syncInputsFromState() {
+            document.getElementById('opt-unit').value = state.unit;
+            document.getElementById('opt-kerf').value = state.kerf;
+            document.getElementById('opt-trim').value = state.trim;
+            renderStockTable();
+            renderPiecesTable();
+        }
+
+        function readInputsToState() {
+            state.unit = document.getElementById('opt-unit').value;
+            state.kerf = Math.max(0, parseFloat(document.getElementById('opt-kerf').value) || 0);
+            state.trim = Math.max(0, parseFloat(document.getElementById('opt-trim').value) || 0);
+
+            const stockRows = document.querySelectorAll('#stock-tbody tr');
+            state.stock = Array.from(stockRows).map(tr => ({
+                l: Math.max(0, parseFloat(tr.querySelector('.s-l').value) || 0),
+                w: Math.max(0, parseFloat(tr.querySelector('.s-w').value) || 0),
+                qty: Math.max(0, parseInt(tr.querySelector('.s-qty').value) || 0),
+                label: tr.querySelector('.s-label').value.trim() || 'Panneau'
+            }));
+
+            const pieceRows = document.querySelectorAll('#pieces-tbody tr');
+            state.pieces = Array.from(pieceRows).map((tr, idx) => {
+                const existing = state.pieces[idx] || {};
+                return {
+                    code: tr.querySelector('.p-code').value.trim() || 'P',
+                    l: Math.max(0, parseFloat(tr.querySelector('.p-l').value) || 0),
+                    w: Math.max(0, parseFloat(tr.querySelector('.p-w').value) || 0),
+                    qty: Math.max(0, parseInt(tr.querySelector('.p-qty').value) || 0),
+                    rotate: tr.querySelector('.p-rot').checked,
+                    // Preserve imported DXF geometry if attached to this piece
+                    isDxf: Boolean(existing.isDxf && existing.dxfEntities),
+                    dxfEntities: existing.dxfEntities || null
+                };
+            });
+        }
+
+        function renderStockTable() {
+            const tbody = document.getElementById('stock-tbody');
+            tbody.innerHTML = '';
+            state.stock.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition';
+                tr.innerHTML = `
+                    <td class="px-3 py-1.5"><input type="number" step="0.1" min="0" value="${item.l}" class="s-l w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-3 py-1.5"><input type="number" step="0.1" min="0" value="${item.w}" class="s-w w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-3 py-1.5"><input type="number" step="1" min="1" value="${item.qty}" class="s-qty w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-3 py-1.5"><input type="text" value="${item.label}" class="s-label w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-2 py-1.5 text-center">
+                        <button onclick="removeStockRow(${idx})" class="text-slate-400 hover:text-red-500 transition text-sm" title="Supprimer">✕</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderPiecesTable() {
+            const tbody = document.getElementById('pieces-tbody');
+            tbody.innerHTML = '';
+            state.pieces.forEach((item, idx) => {
+                const color = getColorForCode(item.code, idx);
+                const dxfBadge = item.isDxf ? `<span class="px-1 py-0.5 text-[9px] font-bold bg-indigo-100 text-indigo-700 rounded border border-indigo-200" title="Géométrie DXF importée">DXF</span>` : '';
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition';
+                tr.innerHTML = `
+                    <td class="px-2 py-1.5">
+                        <div class="flex items-center gap-1">
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${color}"></span>
+                            <input type="text" value="${item.code}" class="p-code w-14 px-1.5 py-1 border border-slate-200 rounded text-xs font-semibold focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage(); renderPiecesTable();">
+                            ${dxfBadge}
+                        </div>
+                    </td>
+                    <td class="px-2 py-1.5"><input type="number" step="0.1" min="0" value="${item.l}" class="p-l w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-2 py-1.5"><input type="number" step="0.1" min="0" value="${item.w}" class="p-w w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-2 py-1.5"><input type="number" step="1" min="1" value="${item.qty}" class="p-qty w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none" onchange="saveToLocalStorage()"></td>
+                    <td class="px-2 py-1.5 text-center">
+                        <input type="checkbox" ${item.rotate ? 'checked' : ''} class="p-rot w-4 h-4 accent-blue-600 cursor-pointer rounded" title="Autoriser la rotation à 90°" onchange="saveToLocalStorage()">
+                    </td>
+                    <td class="px-2 py-1.5 text-center">
+                        <button onclick="removePieceRow(${idx})" class="text-slate-400 hover:text-red-500 transition text-sm" title="Supprimer">✕</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            renderDxfPreviews();
+        }
+
+        function addStockRow() {
+            readInputsToState();
+            state.stock.push({ l: 300, w: 140, qty: 1, label: 'Nouveau' });
+            renderStockTable();
+            saveToLocalStorage();
+        }
+
+        function removeStockRow(idx) {
+            readInputsToState();
+            state.stock.splice(idx, 1);
+            renderStockTable();
+            saveToLocalStorage();
+            runOptimization();
+        }
+
+        function addPieceRow() {
+            readInputsToState();
+            state.pieces.push({ code: `P${state.pieces.length + 1}`, l: 50, w: 30, qty: 1, rotate: true });
+            renderPiecesTable();
+            saveToLocalStorage();
+        }
+
+        function removePieceRow(idx) {
+            readInputsToState();
+            state.pieces.splice(idx, 1);
+            renderPiecesTable();
+            saveToLocalStorage();
+            runOptimization();
+        }
+
+        /* =========================================================================
+         * 2D BIN PACKING / NESTING ENGINE (Guillotine Best-Short-Side-Fit)
+         * ========================================================================= */
+        function runOptimization() {
+            readInputsToState();
+            const kerf = state.kerf;
+            const trim = state.trim;
+
+            // Expand pieces by quantity
+            let toPlace = [];
+            state.pieces.forEach((p, idx) => {
+                if (p.l <= 0 || p.w <= 0 || p.qty <= 0) return;
+                const color = getColorForCode(p.code, idx);
+                for (let q = 0; q < p.qty; q++) {
+                    toPlace.push({
+                        code: p.code,
+                        l: p.l,
+                        w: p.w,
+                        rotate: p.rotate,
+                        color,
+                        isDxf: Boolean(p.isDxf && p.dxfEntities),
+                        dxfEntities: p.dxfEntities || null
+                    });
+                }
+            });
+
+            // Sort largest area first
+            toPlace.sort((a, b) => (b.l * b.w) - (a.l * a.w));
+
+            // Expand stock sheets
+            let availableSheets = [];
+            state.stock.forEach(s => {
+                if (s.l <= 0 || s.w <= 0 || s.qty <= 0) return;
+                for (let q = 0; q < s.qty; q++) {
+                    availableSheets.push({
+                        l: s.l,
+                        w: s.w,
+                        label: s.label || 'Panneau',
+                        placed: [],
+                        freeRects: [{
+                            x: trim,
+                            y: trim,
+                            l: Math.max(0, s.l - 2 * trim),
+                            w: Math.max(0, s.w - 2 * trim)
+                        }]
+                    });
+                }
+            });
+
+            let unplaced = [];
+            for (const piece of toPlace) {
+                let bestFit = null;
+
+                for (let sIdx = 0; sIdx < availableSheets.length; sIdx++) {
+                    const sheet = availableSheets[sIdx];
+                    for (let rIdx = 0; rIdx < sheet.freeRects.length; rIdx++) {
+                        const rect = sheet.freeRects[rIdx];
+                        const orientations = [{ pl: piece.l, pw: piece.w, rot: false }];
+                        if (piece.rotate && piece.l !== piece.w) {
+                            orientations.push({ pl: piece.w, pw: piece.l, rot: true });
+                        }
+
+                        for (const o of orientations) {
+                            const reqL = o.pl + (rect.x + o.pl < sheet.l - trim ? kerf : 0);
+                            const reqW = o.pw + (rect.y + o.pw < sheet.w - trim ? kerf : 0);
+                            if (o.pl <= rect.l + 1e-6 && o.pw <= rect.w + 1e-6) {
+                                const wasteSide = Math.min(Math.abs(rect.l - o.pl), Math.abs(rect.w - o.pw));
+                                const areaDiff = (rect.l * rect.w) - (o.pl * o.pw);
+                                if (!bestFit ||
+                                    sIdx < bestFit.sIdx ||
+                                    (sIdx === bestFit.sIdx && wasteSide < bestFit.wasteSide) ||
+                                    (sIdx === bestFit.sIdx && wasteSide === bestFit.wasteSide && areaDiff < bestFit.areaDiff)) {
+                                    bestFit = {
+                                        sIdx, rIdx,
+                                        x: rect.x, y: rect.y,
+                                        placedL: o.pl, placedW: o.pw,
+                                        rotated: o.rot,
+                                        reqL, reqW,
+                                        wasteSide, areaDiff
+                                    };
+                                }
+                            }
+                        }
+                    }
+                    if (bestFit) break;
+                }
+
+                if (bestFit) {
+                    const sheet = availableSheets[bestFit.sIdx];
+                    const rect = sheet.freeRects[bestFit.rIdx];
+                    sheet.placed.push({
+                        ...piece,
+                        x: bestFit.x,
+                        y: bestFit.y,
+                        placedL: bestFit.placedL,
+                        placedW: bestFit.placedW,
+                        rotated: bestFit.rotated
+                    });
+
+                    // Guillotine split remaining free rectangle
+                    sheet.freeRects.splice(bestFit.rIdx, 1);
+                    const rightL = rect.l - bestFit.placedL - kerf;
+                    const bottomW = rect.w - bestFit.placedW - kerf;
+
+                    if (rightL > 0.1 && bottomW > 0.1) {
+                        if (rect.l > rect.w) {
+                            sheet.freeRects.push({ x: rect.x + bestFit.placedL + kerf, y: rect.y, l: rightL, w: rect.w });
+                            sheet.freeRects.push({ x: rect.x, y: rect.y + bestFit.placedW + kerf, l: bestFit.placedL, w: bottomW });
+                        } else {
+                            sheet.freeRects.push({ x: rect.x + bestFit.placedL + kerf, y: rect.y, l: rightL, w: bestFit.placedW });
+                            sheet.freeRects.push({ x: rect.x, y: rect.y + bestFit.placedW + kerf, l: rect.l, w: bottomW });
+                        }
+                    } else if (rightL > 0.1) {
+                        sheet.freeRects.push({ x: rect.x + bestFit.placedL + kerf, y: rect.y, l: rightL, w: rect.w });
+                    } else if (bottomW > 0.1) {
+                        sheet.freeRects.push({ x: rect.x, y: rect.y + bestFit.placedW + kerf, l: rect.l, w: bottomW });
+                    }
+                } else {
+                    unplaced.push(piece);
+                }
+            }
+
+            const usedSheets = availableSheets.filter(s => s.placed.length > 0);
+            state.results = { sheets: usedSheets, unplaced };
+            state.currentSheetIdx = Math.min(state.currentSheetIdx, Math.max(0, usedSheets.length - 1));
+            renderResults();
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const btnAll = document.getElementById('btn-view-all');
+            const btnSingle = document.getElementById('btn-view-single');
+            const nav = document.getElementById('sheet-nav');
+            if (mode === 'all') {
+                btnAll.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white shadow-sm text-slate-900';
+                btnSingle.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+                nav.classList.add('hidden');
+                nav.classList.remove('flex');
+            } else {
+                btnSingle.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white shadow-sm text-slate-900';
+                btnAll.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+                nav.classList.remove('hidden');
+                nav.classList.add('flex');
+            }
+            renderResults();
+        }
+
+        function prevSheet() {
+            if (state.currentSheetIdx > 0) {
+                state.currentSheetIdx--;
+                renderResults();
+            }
+        }
+
+        function nextSheet() {
+            if (state.currentSheetIdx < state.results.sheets.length - 1) {
+                state.currentSheetIdx++;
+                renderResults();
+            }
+        }
+
+        function renderResults() {
+            const { sheets, unplaced } = state.results;
+            const unitFactor = state.unit === 'mm' ? 1e6 : 1e4;
+            const linFactor = state.unit === 'mm' ? 1000 : 100;
+
+            let totalSheetArea = 0;
+            let totalPanelArea = 0;
+            let totalPlaced = 0;
+            let totalLinear = 0;
+            let totalUsedML = 0;
+
+            sheets.forEach(s => {
+                totalSheetArea += s.l * s.w;
+                totalLinear += s.l;
+                let maxX = 0;
+                s.placed.forEach(p => {
+                    totalPanelArea += p.placedL * p.placedW;
+                    totalPlaced++;
+                    const rightEdge = p.x + p.placedL;
+                    if (rightEdge > maxX) maxX = rightEdge;
+                });
+                s.usedML = maxX;
+                totalUsedML += maxX;
+            });
+
+            const totalPieces = totalPlaced + unplaced.length;
+            const effPct = totalSheetArea > 0 ? (totalPanelArea / totalSheetArea) * 100 : 0;
+            const wasteArea = Math.max(0, totalSheetArea - totalPanelArea);
+            const wastePct = totalSheetArea > 0 ? 100 - effPct : 0;
+
+            document.getElementById('metric-sheets').textContent = sheets.length;
+            document.getElementById('metric-linear').textContent = `${totalPlaced} / ${totalPieces} pièces`;
+            document.getElementById('metric-ml-used').textContent = `${(totalUsedML / linFactor).toFixed(2)} ML`;
+            document.getElementById('metric-ml-total').textContent = `sur ${(totalLinear / linFactor).toFixed(2)} ML stock`;
+            document.getElementById('metric-efficiency').textContent = `${effPct.toFixed(1)}%`;
+            document.getElementById('metric-panel-area').textContent = `${(totalPanelArea / unitFactor).toFixed(2)} m² utiles`;
+            document.getElementById('metric-waste-pct').textContent = `${wastePct.toFixed(1)}%`;
+            document.getElementById('metric-waste-area').textContent = `${(wasteArea / unitFactor).toFixed(2)} m² perdus`;
+            if (document.getElementById('metric-placed')) {
+                document.getElementById('metric-placed').textContent = `${totalPlaced} / ${totalPieces}`;
+                document.getElementById('metric-unplaced-hint').textContent = unplaced.length === 0 ? 'Tout est placé ✓' : `${unplaced.length} non placée(s)`;
+            }
+
+            const navLabel = document.getElementById('sheet-nav-label');
+            if (navLabel) {
+                navLabel.textContent = sheets.length > 0 ? `${state.currentSheetIdx + 1} / ${sheets.length}` : '0 / 0';
+            }
+
+            const container = document.getElementById('diagrams-container');
+            container.innerHTML = '';
+
+            if (sheets.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-400 text-sm">Aucun panneau utilisé. Ajoutez du stock et des pièces puis cliquez sur <strong>Optimiser la découpe</strong>.</div>`;
+                return;
+            }
+
+            const toRender = state.viewMode === 'single'
+                ? [{ sheet: sheets[state.currentSheetIdx], idx: state.currentSheetIdx }]
+                : sheets.map((s, idx) => ({ sheet: s, idx }));
+
+            toRender.forEach(({ sheet, idx }) => {
+                const sArea = sheet.l * sheet.w;
+                const pArea = sheet.placed.reduce((acc, p) => acc + p.placedL * p.placedW, 0);
+                const sEff = sArea > 0 ? (pArea / sArea) * 100 : 0;
+
+                const card = document.createElement('div');
+                card.className = 'sheet-card bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
+
+                let piecesSvg = '';
+                sheet.placed.forEach((p, pIdx) => {
+                    const encoded = encodeURIComponent(JSON.stringify({
+                        code: p.code,
+                        l: p.placedL,
+                        w: p.placedW,
+                        x: p.x.toFixed(1),
+                        y: p.y.toFixed(1),
+                        rotated: p.rotated,
+                        grain: !p.rotate,
+                        isDxf: p.isDxf
+                    }));
+                    const fontSize = Math.max(2.8, Math.min(p.placedL, p.placedW) * 0.16);
+                    const dragAttrs = `onmousedown="startDragPiece(event, ${idx}, ${pIdx})" ontouchstart="startDragPiece(event, ${idx}, ${pIdx})" ondblclick="toggleRotatePiece(event, ${idx}, ${pIdx})" onmousemove="if(!dragState) showTooltip(event, '${encoded}')" onmouseleave="hideTooltip()" style="cursor:grab;"`;
+
+                    if (p.isDxf && p.dxfEntities && p.dxfEntities.length > 0) {
+                        const strokeW = Math.max(0.4, Math.max(sheet.l, sheet.w) * 0.003);
+                        piecesSvg += `<g class="piece-rect" ${dragAttrs}>`;
+                        piecesSvg += `<rect x="${p.x}" y="${p.y}" width="${p.placedL}" height="${p.placedW}" fill="${p.color}" fill-opacity="0.06" stroke="${p.color}" stroke-width="${strokeW * 0.6}" stroke-dasharray="2,2" />`;
+                        piecesSvg += renderDxfEntitiesToSvg(p.dxfEntities, p.x, p.y, p.l, p.w, p.rotated, p.color, strokeW);
+                        piecesSvg += `<text x="${p.x + p.placedL / 2}" y="${p.y + p.placedW / 2}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}" font-weight="700" fill="#0f172a" pointer-events="none">${p.code}</text>`;
+                        piecesSvg += `</g>`;
+                    } else {
+                        piecesSvg += `<g class="piece-rect" ${dragAttrs}>`;
+                        piecesSvg += `<rect x="${p.x}" y="${p.y}" width="${p.placedL}" height="${p.placedW}" fill="${p.color}" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.6" rx="0.5" />`;
+                        piecesSvg += `<text x="${p.x + p.placedL / 2}" y="${p.y + p.placedW / 2 - fontSize * 0.35}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}" font-weight="700" fill="#ffffff" pointer-events="none">${p.code}</text>`;
+                        piecesSvg += `<text x="${p.x + p.placedL / 2}" y="${p.y + p.placedW / 2 + fontSize * 0.75}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize * 0.65}" fill="#f8fafc" pointer-events="none">${p.placedL}×${p.placedW}</text>`;
+                        piecesSvg += `</g>`;
+                    }
+                });
+
+                card.innerHTML = `
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-xs font-bold bg-slate-900 text-white rounded-md">Panneau ${idx + 1}</span>
+                            <span class="text-sm font-bold text-slate-800">${sheet.label}</span>
+                            <span class="text-xs text-slate-500">(${sheet.l} × ${sheet.w} ${state.unit})</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="px-2 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-700" title="Longueur consommée sur ce panneau">📏 ${(sheet.usedML / linFactor).toFixed(2)} ML</span>
+                            <span class="text-slate-600"><strong>${sheet.placed.length}</strong> pièce(s)</span>
+                            <span class="px-2 py-0.5 rounded-full font-semibold ${sEff >= 75 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${sEff.toFixed(1)}% rempli</span>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-white">
+                        <svg viewBox="-2 -2 ${sheet.l + 4} ${sheet.w + 4}" class="w-full h-auto border border-slate-200 rounded-lg bg-slate-50" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <pattern id="waste-hatch-${idx}" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                                    <line x1="0" y1="0" x2="0" y2="6" stroke="#cbd5e1" stroke-width="1.2" />
+                                </pattern>
+                            </defs>
+                            <rect x="0" y="0" width="${sheet.l}" height="${sheet.w}" fill="url(#waste-hatch-${idx})" stroke="#334155" stroke-width="0.8" />
+                            ${piecesSvg}
+                        </svg>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderDxfPreviews() {
+            const container = document.getElementById('dxf-preview-container');
+            const grid = document.getElementById('dxf-preview-grid');
+            const countEl = document.getElementById('dxf-preview-count');
+            if (!container || !grid || !countEl) return;
+
+            const dxfItems = state.pieces
+                .map((p, idx) => ({ piece: p, idx }))
+                .filter(entry => entry.piece.isDxf && entry.piece.dxfEntities && entry.piece.dxfEntities.length > 0);
+
+            if (dxfItems.length === 0) {
+                container.classList.add('hidden');
+                grid.innerHTML = '';
+                countEl.textContent = '0';
+                return;
+            }
+
+            container.classList.remove('hidden');
+            countEl.textContent = dxfItems.length;
+            grid.innerHTML = '';
+
+            dxfItems.forEach(({ piece, idx }) => {
+                const color = getColorForCode(piece.code, idx);
+                const maxDim = Math.max(piece.l, piece.w, 1);
+                const pad = maxDim * 0.14;
+                const strokeW = Math.max(maxDim * 0.025, 0.4);
+                const svgShapes = renderDxfEntitiesToSvg(piece.dxfEntities, 0, 0, piece.l, piece.w, false, color, strokeW);
+
+                const card = document.createElement('div');
+                card.className = 'relative bg-slate-50 rounded-lg border border-indigo-200 p-2 flex flex-col items-center hover:border-indigo-400 transition group';
+                card.innerHTML = `
+                    <button onclick="removePieceRow(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-300 text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-sm" title="Supprimer ce DXF">✕</button>
+                    <div class="w-full h-20 flex items-center justify-center bg-white rounded border border-slate-100 overflow-hidden mb-1.5">
+                        <svg viewBox="${-pad} ${-pad} ${piece.l + pad * 2} ${piece.w + pad * 2}" class="w-full h-full p-1" xmlns="http://www.w3.org/2000/svg">
+                            ${svgShapes}
+                        </svg>
+                    </div>
+                    <div class="w-full text-center">
+                        <div class="text-[11px] font-bold text-slate-800 truncate" title="${piece.code}">${piece.code}</div>
+                        <div class="text-[10px] text-slate-500">${piece.l} × ${piece.w} ${state.unit}</div>
+                        <div class="text-[9px] text-indigo-600 font-medium">${piece.dxfEntities.length} entité(s) • Qté: ${piece.qty}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /* =========================================================================
+         * TOOLTIP
+         * ========================================================================= */
+        function showTooltip(evt, encoded) {
+            const data = JSON.parse(decodeURIComponent(encoded));
+            const tip = document.getElementById('svg-tooltip');
+            tip.innerHTML = `
+                <div class="font-bold text-blue-300 text-sm mb-0.5">${data.code} ${data.isDxf ? '<span class="text-indigo-300 text-[10px]">[DXF]</span>' : ''}</div>
+                <div>Dimensions : <strong>${data.l} × ${data.w} ${state.unit}</strong></div>
+                <div>Position : X=${data.x}, Y=${data.y}</div>
+                <div class="text-slate-300 text-[11px] mt-0.5">
+                    ${data.rotated ? '↻ Pivotée à 90°' : 'Orientation normale'}
+                    ${data.grain ? ' • Sens du fil verrouillé' : ''}
+                </div>
+            `;
+            tip.style.display = 'block';
+            tip.style.left = (evt.clientX + 14) + 'px';
+            tip.style.top = (evt.clientY + 14) + 'px';
+        }
+
+        function hideTooltip() {
+            const tip = document.getElementById('svg-tooltip');
+            if (tip) tip.style.display = 'none';
+        }
+
+        /* =========================================================================
+         * PURE-JS OFFLINE DXF PARSER (LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, SPLINE)
+         * Supports optional Auto-Split for multi-part DXF files (bounding-box clustering)
+         * ========================================================================= */
+        function getEntityBBox(e) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            const expand = (x, y) => {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            };
+            if (e.type === 'LINE') {
+                expand(e.x1, e.y1);
+                expand(e.x2, e.y2);
+            } else if (e.type === 'CIRCLE' || e.type === 'ARC') {
+                expand(e.cx - e.r, e.cy - e.r);
+                expand(e.cx + e.r, e.cy + e.r);
+            } else if (e.points) {
+                e.points.forEach(pt => expand(pt.x, pt.y));
+            }
+            return { minX, minY, maxX, maxY };
+        }
+
+        function bboxesTouchOrOverlap(a, b, tol = 1.0) {
+            return !(
+                a.maxX + tol < b.minX ||
+                b.maxX + tol < a.minX ||
+                a.maxY + tol < b.minY ||
+                b.maxY + tol < a.minY
+            );
+        }
+
+        function splitEntitiesIntoParts(entities, tol = 1.0) {
+            const n = entities.length;
+            const bboxes = entities.map(getEntityBBox);
+            const parent = Array.from({ length: n }, (_, i) => i);
+            const find = (i) => {
+                while (parent[i] !== i) {
+                    parent[i] = parent[parent[i]];
+                    i = parent[i];
+                }
+                return i;
+            };
+            const union = (i, j) => {
+                const ri = find(i), rj = find(j);
+                if (ri !== rj) parent[rj] = ri;
+            };
+
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 1; j < n; j++) {
+                    if (bboxesTouchOrOverlap(bboxes[i], bboxes[j], tol)) {
+                        union(i, j);
+                    }
+                }
+            }
+
+            const groups = new Map();
+            for (let i = 0; i < n; i++) {
+                const r = find(i);
+                if (!groups.has(r)) groups.set(r, []);
+                groups.get(r).push(entities[i]);
+            }
+            return Array.from(groups.values());
+        }
+
+        function normalizeEntityGroup(group) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            group.forEach(e => {
+                const bb = getEntityBBox(e);
+                if (bb.minX < minX) minX = bb.minX;
+                if (bb.minY < minY) minY = bb.minY;
+                if (bb.maxX > maxX) maxX = bb.maxX;
+                if (bb.maxY > maxY) maxY = bb.maxY;
+            });
+
+            const width = Math.max(0.1, maxX - minX);
+            const height = Math.max(0.1, maxY - minY);
+
+            const normalized = group.map(e => {
+                if (e.type === 'LINE') {
+                    return { type: 'LINE', x1: e.x1 - minX, y1: e.y1 - minY, x2: e.x2 - minX, y2: e.y2 - minY };
+                }
+                if (e.type === 'CIRCLE') {
+                    return { type: 'CIRCLE', cx: e.cx - minX, cy: e.cy - minY, r: e.r };
+                }
+                if (e.type === 'ARC') {
+                    return { type: 'ARC', cx: e.cx - minX, cy: e.cy - minY, r: e.r, startAngle: e.startAngle || 0, endAngle: e.endAngle || 360 };
+                }
+                return {
+                    type: e.type,
+                    closed: Boolean(e.closed),
+                    points: e.points.map(pt => ({ x: pt.x - minX, y: pt.y - minY }))
+                };
+            });
+
+            return {
+                entities: normalized,
+                l: parseFloat(width.toFixed(2)),
+                w: parseFloat(height.toFixed(2))
+            };
+        }
+
+        function parseDXFContent(text, autoSplit = true) {
+            const lines = text.split(/\r?\n/).map(l => l.trim());
+            const entities = [];
+            let inEntities = false;
+            let current = null;
+            let curVertex = null;
+            let lastX = null;
+
+            const pushCurrent = () => {
+                if (current) {
+                    if (curVertex && current.points) current.points.push(curVertex);
+                    curVertex = null;
+                    entities.push(current);
+                    current = null;
+                }
+            };
+
+            for (let i = 0; i < lines.length - 1; i += 2) {
+                const code = parseInt(lines[i], 10);
+                const val = lines[i + 1];
+
+                if (code === 0 && val === 'SECTION') {
+                    inEntities = false;
+                    continue;
+                }
+                if (code === 2 && val === 'ENTITIES') {
+                    inEntities = true;
+                    continue;
+                }
+                if (code === 0 && val === 'ENDSEC' && inEntities) {
+                    pushCurrent();
+                    inEntities = false;
+                    continue;
+                }
+                if (!inEntities) continue;
+
+                if (code === 0) {
+                    if (val === 'VERTEX' && current && current.type === 'POLYLINE') {
+                        if (curVertex) current.points.push(curVertex);
+                        curVertex = { x: 0, y: 0 };
+                    } else if (val === 'SEQEND') {
+                        pushCurrent();
+                    } else {
+                        pushCurrent();
+                        if (['LINE', 'LWPOLYLINE', 'POLYLINE', 'CIRCLE', 'ARC', 'SPLINE'].includes(val)) {
+                            current = { type: val, points: [], closed: false };
+                        }
+                    }
+                    continue;
+                }
+
+                if (!current) continue;
+                const num = parseFloat(val);
+
+                if (current.type === 'LINE') {
+                    if (code === 10) current.x1 = num;
+                    else if (code === 20) current.y1 = num;
+                    else if (code === 11) current.x2 = num;
+                    else if (code === 21) current.y2 = num;
+                } else if (current.type === 'LWPOLYLINE' || current.type === 'SPLINE') {
+                    if (code === 70 && (parseInt(val, 10) & 1)) current.closed = true;
+                    if (code === 10) lastX = num;
+                    else if (code === 20 && lastX !== null) {
+                        current.points.push({ x: lastX, y: num });
+                        lastX = null;
+                    }
+                } else if (current.type === 'POLYLINE') {
+                    if (code === 70 && (parseInt(val, 10) & 1)) current.closed = true;
+                    if (curVertex) {
+                        if (code === 10) curVertex.x = num;
+                        else if (code === 20) curVertex.y = num;
+                    }
+                } else if (current.type === 'CIRCLE') {
+                    if (code === 10) current.cx = num;
+                    else if (code === 20) current.cy = num;
+                    else if (code === 40) current.r = num;
+                } else if (current.type === 'ARC') {
+                    if (code === 10) current.cx = num;
+                    else if (code === 20) current.cy = num;
+                    else if (code === 40) current.r = num;
+                    else if (code === 50) current.startAngle = num;
+                    else if (code === 51) current.endAngle = num;
+                }
+            }
+            pushCurrent();
+
+            // Keep only supported geometry entities
+            const valid = entities.filter(e =>
+                (e.type === 'LINE' && e.x1 !== undefined && e.x2 !== undefined) ||
+                ((e.type === 'LWPOLYLINE' || e.type === 'POLYLINE' || e.type === 'SPLINE') && e.points && e.points.length >= 2) ||
+                (e.type === 'CIRCLE' && e.r > 0) ||
+                (e.type === 'ARC' && e.r > 0)
+            );
+
+            if (valid.length === 0) return null;
+
+            const groups = autoSplit ? splitEntitiesIntoParts(valid, 1.0) : [valid];
+            return groups.map(normalizeEntityGroup);
+        }
+
+        /* Helper: Transform a single local point (px, py) into sheet position with optional 90° rotation */
+        function transformDxfPoint(px, py, destX, destY, origL, origW, rotated) {
+            if (!rotated) {
+                return { x: destX + px, y: destY + py };
+            }
+            // Rotate 90 degrees clockwise inside bounding box (origL, origW) -> (origW, origL)
+            return { x: destX + (origW - py), y: destY + px };
+        }
+
+        /* Render DXF entities inside SVG cutting diagram */
+        function renderDxfEntitiesToSvg(entities, destX, destY, origL, origW, rotated, color, strokeWidth) {
+            let out = '';
+            entities.forEach(e => {
+                if (e.type === 'LINE') {
+                    const p1 = transformDxfPoint(e.x1, e.y1, destX, destY, origL, origW, rotated);
+                    const p2 = transformDxfPoint(e.x2, e.y2, destX, destY, origL, origW, rotated);
+                    out += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" />`;
+                } else if (e.type === 'CIRCLE') {
+                    const c = transformDxfPoint(e.cx, e.cy, destX, destY, origL, origW, rotated);
+                    out += `<circle cx="${c.x}" cy="${c.y}" r="${e.r}" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="${strokeWidth}" />`;
+                } else if (e.type === 'ARC') {
+                    const steps = 16;
+                    let a0 = (e.startAngle || 0) * Math.PI / 180;
+                    let a1 = (e.endAngle || 360) * Math.PI / 180;
+                    if (a1 < a0) a1 += Math.PI * 2;
+                    let pts = [];
+                    for (let i = 0; i <= steps; i++) {
+                        const a = a0 + (a1 - a0) * (i / steps);
+                        const pt = transformDxfPoint(e.cx + e.r * Math.cos(a), e.cy + e.r * Math.sin(a), destX, destY, origL, origW, rotated);
+                        pts.push(`${pt.x},${pt.y}`);
+                    }
+                    out += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" />`;
+                } else if (e.points && e.points.length >= 2) {
+                    const pts = e.points.map(pt => {
+                        const t = transformDxfPoint(pt.x, pt.y, destX, destY, origL, origW, rotated);
+                        return `${t.x},${t.y}`;
+                    }).join(' ');
+                    if (e.closed) {
+                        out += `<polygon points="${pts}" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`;
+                    } else {
+                        out += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round" />`;
+                    }
+                }
+            });
+            return out;
+        }
+
+        /* Drag & Drop + File Input Handlers */
+        function handleDxfDragOver(e) {
+            e.preventDefault();
+            document.getElementById('dxf-dropzone').classList.add('border-indigo-600', 'bg-indigo-100/60');
+        }
+        function handleDxfDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('dxf-dropzone').classList.remove('border-indigo-600', 'bg-indigo-100/60');
+        }
+        function handleDxfDrop(e) {
+            e.preventDefault();
+            document.getElementById('dxf-dropzone').classList.remove('border-indigo-600', 'bg-indigo-100/60');
+            if (e.dataTransfer && e.dataTransfer.files) {
+                processDxfFiles(e.dataTransfer.files);
+            }
+        }
+        function handleDxfFileInput(e) {
+            if (e.target.files) processDxfFiles(e.target.files);
+            e.target.value = '';
+        }
+
+        function processDxfFiles(fileList) {
+            readInputsToState();
+            const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.dxf'));
+            if (files.length === 0) {
+                showToast('Veuillez sélectionner des fichiers .dxf valides.');
+                return;
+            }
+            const autoSplit = document.getElementById('opt-dxf-split')?.checked ?? true;
+            let loadedPartsCount = 0;
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const parts = parseDXFContent(ev.target.result, autoSplit);
+                    if (parts && parts.length > 0) {
+                        const baseName = file.name.replace(/\.dxf$/i, '').slice(0, 8) || 'DXF';
+                        parts.forEach((part, idx) => {
+                            const code = parts.length > 1 ? `${baseName}-${idx + 1}` : baseName;
+                            state.pieces.push({
+                                code,
+                                l: part.l,
+                                w: part.w,
+                                qty: 1,
+                                rotate: true,
+                                isDxf: true,
+                                dxfEntities: part.entities
+                            });
+                            loadedPartsCount++;
+                        });
+                        renderPiecesTable();
+                        saveToLocalStorage();
+                        runOptimization();
+                        showToast(`${loadedPartsCount} pièce(s) extraite(s) et imbriquée(s) !`);
+                    } else {
+                        showToast(`Impossible de lire les entités de ${file.name}.`);
+                    }
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        /* Sample DXF Patterns Generator (Curved Upholstery / Sofa Pieces) */
+        function loadSampleDXF() {
+            readInputsToState();
+            const makeCurvePoly = (pts) => ({ type: 'LWPOLYLINE', closed: true, points: pts });
+
+            // Pattern 1: Accoudoir courbé (Curved Armrest) 72 x 48
+            const armrest = makeCurvePoly([
+                { x: 0, y: 0 }, { x: 72, y: 0 }, { x: 72, y: 30 },
+                { x: 64, y: 42 }, { x: 48, y: 48 }, { x: 24, y: 48 },
+                { x: 8, y: 40 }, { x: 0, y: 26 }
+            ]);
+
+            // Pattern 2: Dossier arrondi (Rounded Backrest) 95 x 52
+            const backrest = makeCurvePoly([
+                { x: 6, y: 0 }, { x: 89, y: 0 }, { x: 95, y: 20 },
+                { x: 90, y: 44 }, { x: 70, y: 52 }, { x: 25, y: 52 },
+                { x: 5, y: 44 }, { x: 0, y: 20 }
+            ]);
+
+            // Pattern 3: Coussin circulaire (Round Cushion) Ø 38
+            const roundCushion = { type: 'CIRCLE', cx: 19, cy: 19, r: 19 };
+
+            state.pieces.push(
+                { code: 'ACC', l: 72, w: 48, qty: 2, rotate: true, isDxf: true, dxfEntities: [armrest] },
+                { code: 'DOS', l: 95, w: 52, qty: 1, rotate: false, isDxf: true, dxfEntities: [backrest] },
+                { code: 'RND', l: 38, w: 38, qty: 2, rotate: false, isDxf: true, dxfEntities: [roundCushion] }
+            );
+
+            renderPiecesTable();
+            saveToLocalStorage();
+            runOptimization();
+            showToast('Patrons DXF d’exemple ajoutés (ACC, DOS, RND) !');
+        }
+
+        /* =========================================================================
+         * PURE-JS OFFLINE DXF EXPORTER (AutoCAD R12/2000 compatible)
+         * Layers: SHEET (Blue 5), CUT (Red 1), LABELS (White/Black 7)
+         * ========================================================================= */
+        function exportAllDXF() {
+            const sheets = state.results.sheets;
+            if (sheets.length === 0) {
+                showToast('Aucun plan à exporter en DXF.');
+                return;
+            }
+
+            const lines = [];
+            const add = (code, val) => { lines.push(String(code)); lines.push(String(val)); };
+
+            // Header
+            add(0, 'SECTION'); add(2, 'HEADER');
+            add(9, '$ACADVER'); add(1, 'AC1009'); // AutoCAD R12 - universal CAD/CNC/Laser compatibility
+            add(0, 'ENDSEC');
+
+            // Layers Table
+            add(0, 'SECTION'); add(2, 'TABLES');
+            add(0, 'TABLE'); add(2, 'LAYER'); add(70, 3);
+            const defineLayer = (name, color) => {
+                add(0, 'LAYER'); add(2, name); add(70, 0); add(62, color); add(6, 'CONTINUOUS');
+            };
+            defineLayer('SHEET', 5);  // Blue
+            defineLayer('CUT', 1);    // Red
+            defineLayer('LABELS', 7); // White/Black
+            add(0, 'ENDTAB');
+            add(0, 'ENDSEC');
+
+            // Entities Section
+            add(0, 'SECTION'); add(2, 'ENTITIES');
+
+            const dxfLine = (layer, x1, y1, x2, y2) => {
+                add(0, 'LINE'); add(8, layer);
+                add(10, x1.toFixed(3)); add(20, y1.toFixed(3)); add(30, 0);
+                add(11, x2.toFixed(3)); add(21, y2.toFixed(3)); add(31, 0);
+            };
+            const dxfText = (layer, x, y, h, text) => {
+                add(0, 'TEXT'); add(8, layer);
+                add(10, x.toFixed(3)); add(20, y.toFixed(3)); add(30, 0);
+                add(40, h.toFixed(2)); add(1, text);
+            };
+
+            const gap = 25;
+            let curY = 0;
+
+            sheets.forEach((s, idx) => {
+                // Sheet outline (layer SHEET)
+                dxfLine('SHEET', 0, curY, s.l, curY);
+                dxfLine('SHEET', s.l, curY, s.l, curY + s.w);
+                dxfLine('SHEET', s.l, curY + s.w, 0, curY + s.w);
+                dxfLine('SHEET', 0, curY + s.w, 0, curY);
+                dxfText('LABELS', 2, curY - 4, 3, `Panneau ${idx + 1}: ${s.label} (${s.l}x${s.w}${state.unit})`);
+
+                // Placed pieces (layer CUT)
+                s.placed.forEach(p => {
+                    const baseY = curY + p.y;
+                    if (p.isDxf && p.dxfEntities && p.dxfEntities.length > 0) {
+                        p.dxfEntities.forEach(e => {
+                            if (e.type === 'LINE') {
+                                const a = transformDxfPoint(e.x1, e.y1, p.x, baseY, p.l, p.w, p.rotated);
+                                const b = transformDxfPoint(e.x2, e.y2, p.x, baseY, p.l, p.w, p.rotated);
+                                dxfLine('CUT', a.x, a.y, b.x, b.y);
+                            } else if (e.type === 'CIRCLE') {
+                                const c = transformDxfPoint(e.cx, e.cy, p.x, baseY, p.l, p.w, p.rotated);
+                                add(0, 'CIRCLE'); add(8, 'CUT');
+                                add(10, c.x.toFixed(3)); add(20, c.y.toFixed(3)); add(30, 0);
+                                add(40, e.r.toFixed(3));
+                            } else if (e.type === 'ARC') {
+                                const c = transformDxfPoint(e.cx, e.cy, p.x, baseY, p.l, p.w, p.rotated);
+                                const shift = p.rotated ? 90 : 0;
+                                add(0, 'ARC'); add(8, 'CUT');
+                                add(10, c.x.toFixed(3)); add(20, c.y.toFixed(3)); add(30, 0);
+                                add(40, e.r.toFixed(3));
+                                add(50, ((e.startAngle || 0) + shift).toFixed(2));
+                                add(51, ((e.endAngle || 360) + shift).toFixed(2));
+                            } else if (e.points && e.points.length >= 2) {
+                                for (let i = 0; i < e.points.length - 1; i++) {
+                                    const a = transformDxfPoint(e.points[i].x, e.points[i].y, p.x, baseY, p.l, p.w, p.rotated);
+                                    const b = transformDxfPoint(e.points[i + 1].x, e.points[i + 1].y, p.x, baseY, p.l, p.w, p.rotated);
+                                    dxfLine('CUT', a.x, a.y, b.x, b.y);
+                                }
+                                if (e.closed) {
+                                    const last = e.points[e.points.length - 1];
+                                    const first = e.points[0];
+                                    const a = transformDxfPoint(last.x, last.y, p.x, baseY, p.l, p.w, p.rotated);
+                                    const b = transformDxfPoint(first.x, first.y, p.x, baseY, p.l, p.w, p.rotated);
+                                    dxfLine('CUT', a.x, a.y, b.x, b.y);
+                                }
+                            }
+                        });
+                    } else {
+                        // Rectangular piece
+                        dxfLine('CUT', p.x, baseY, p.x + p.placedL, baseY);
+                        dxfLine('CUT', p.x + p.placedL, baseY, p.x + p.placedL, baseY + p.placedW);
+                        dxfLine('CUT', p.x + p.placedL, baseY + p.placedW, p.x, baseY + p.placedW);
+                        dxfLine('CUT', p.x, baseY + p.placedW, p.x, baseY);
+                    }
+                    dxfText('LABELS', p.x + p.placedL / 2 - 3, baseY + p.placedW / 2, 2.5, `${p.code}`);
+                });
+
+                curY += s.w + gap;
+            });
+
+            add(0, 'ENDSEC');
+            add(0, 'EOF');
+
+            triggerDownload('plan_nesting_export.dxf', lines.join('\n'), 'application/dxf');
+            showToast('DXF exporté avec succès (calques SHEET, CUT, LABELS) !');
+        }
+
+        /* =========================================================================
+         * OFFLINE EXPORTS (SVG for Laser, CSV, JSON Save/Load)
+         * ========================================================================= */
+        function triggerDownload(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAllSVG() {
+            const sheets = state.results.sheets;
+            if (sheets.length === 0) {
+                showToast('Aucun plan à exporter.');
+                return;
+            }
+            const gap = 20;
+            let totalH = 0;
+            let maxW = 0;
+            sheets.forEach(s => {
+                maxW = Math.max(maxW, s.l);
+                totalH += s.w + gap;
+            });
+
+            let body = '';
+            let curY = 0;
+            sheets.forEach((s, idx) => {
+                body += `<!-- Panneau ${idx + 1}: ${s.label} -->\n`;
+                body += `<rect x="0" y="${curY}" width="${s.l}" height="${s.w}" fill="none" stroke="#0000ff" stroke-width="0.3" />\n`;
+                s.placed.forEach(p => {
+                    const cx = p.x + p.placedL / 2;
+                    const cy = curY + p.y + p.placedW / 2;
+                    body += `<rect x="${p.x}" y="${curY + p.y}" width="${p.placedL}" height="${p.placedW}" fill="none" stroke="#ff0000" stroke-width="0.2" />\n`;
+                    body += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-family="Arial" font-size="3" fill="#000000">${p.code} (${p.placedL}x${p.placedW})</text>\n`;
+                });
+                curY += s.w + gap;
+            });
+
+            const unitSuffix = state.unit === 'mm' ? 'mm' : 'cm';
+            const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${maxW}${unitSuffix}" height="${totalH}${unitSuffix}" viewBox="0 0 ${maxW} ${totalH}">
+${body}
+</svg>`;
+            triggerDownload('plan_decoupe_laser.svg', svgContent, 'image/svg+xml;charset=utf-8');
+            showToast('SVG Laser exporté (lignes rouges = coupe, texte noir = gravure) !');
+        }
+
+        function exportCSV() {
+            const sheets = state.results.sheets;
+            if (sheets.length === 0) {
+                showToast('Aucune donnée à exporter.');
+                return;
+            }
+            let csv = `Panneau,Matiere,Code Piece,Longueur (${state.unit}),Largeur (${state.unit}),X,Y,Pivote\n`;
+            sheets.forEach((s, idx) => {
+                s.placed.forEach(p => {
+                    csv += `${idx + 1},"${s.label}","${p.code}",${p.placedL},${p.placedW},${p.x.toFixed(2)},${p.y.toFixed(2)},${p.rotated ? 'Oui' : 'Non'}\n`;
+                });
+            });
+            triggerDownload('cutlist_resume.csv', csv, 'text/csv;charset=utf-8');
+            showToast('Tableau CSV exporté !');
+        }
+
+        function saveProjectJSON() {
+            readInputsToState();
+            const json = JSON.stringify({
+                unit: state.unit,
+                kerf: state.kerf,
+                trim: state.trim,
+                stock: state.stock,
+                pieces: state.pieces
+            }, null, 2);
+            triggerDownload('projet_cutlist.json', json, 'application/json');
+            showToast('Projet sauvegardé en JSON !');
+        }
+
+        function loadProjectJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    state.unit = data.unit || 'cm';
+                    state.kerf = Number(data.kerf) || 0;
+                    state.trim = Number(data.trim) || 0;
+                    state.stock = Array.isArray(data.stock) ? data.stock : [];
+                    state.pieces = Array.isArray(data.pieces) ? data.pieces : [];
+                    syncInputsFromState();
+                    saveToLocalStorage();
+                    runOptimization();
+                    showToast('Projet chargé avec succès !');
+                } catch (err) {
+                    showToast('Erreur : fichier JSON invalide.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        /* =========================================================================
+         * INITIALIZATION
+         * ========================================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!loadFromLocalStorage()) {
+                const sample = getDefaultSample();
+                state.unit = sample.unit;
+                state.kerf = sample.kerf;
+                state.trim = sample.trim;
+                state.stock = sample.stock;
+                state.pieces = sample.pieces;
+            }
+            syncInputsFromState();
+            runOptimization();
+        });
+    </script>
+</body>
+</html>
